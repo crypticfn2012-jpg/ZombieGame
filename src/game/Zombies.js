@@ -1,6 +1,11 @@
 import * as THREE from "three";
 
 const HIT_FLASH_COLOR = new THREE.Color(0xff5148);
+const RAY_DIRECTION = new THREE.Vector3();
+const RAY_TO_TARGET = new THREE.Vector3();
+const RAY_POINT = new THREE.Vector3();
+const ZOMBIE_MOVE = new THREE.Vector3();
+const ZOMBIE_SIDE = new THREE.Vector3();
 const toonRamp = new THREE.DataTexture(new Uint8Array([48,48,48,255,126,126,126,255,226,226,226,255]),3,1,THREE.RGBAFormat);
 toonRamp.minFilter=THREE.NearestFilter; toonRamp.magFilter=THREE.NearestFilter; toonRamp.generateMipmaps=false; toonRamp.needsUpdate=true;
 
@@ -127,15 +132,15 @@ export class ZombieDirector {
   damageRay(origin,direction,range,damage,deadshot=false) {
     // Test a forgiving upright body capsule rather than a tiny sphere around the torso.
     // The old sphere sat below the default crosshair height, so straight-ahead shots missed.
-    const ray=direction.clone().normalize();
+    const ray=RAY_DIRECTION.copy(direction).normalize();
     let target=null, nearest=range, hitY=0;
     for(const zombie of this.zombies) {
       if(zombie.dead) continue;
       const base=zombie.group.position;
-      const to=new THREE.Vector3(base.x-origin.x,base.y+1.05*zombie.data.scale-origin.y,base.z-origin.z);
+      const to=RAY_TO_TARGET.set(base.x-origin.x,base.y+1.05*zombie.data.scale-origin.y,base.z-origin.z);
       const along=to.dot(ray);
       if(along<0 || along>nearest) continue;
-      const point=origin.clone().addScaledVector(ray,along);
+      const point=RAY_POINT.copy(origin).addScaledVector(ray,along);
       const dx=point.x-base.x, dz=point.z-base.z;
       const scale=zombie.data.scale;
       const horizontalRadius=0.58*scale;
@@ -171,7 +176,7 @@ export class ZombieDirector {
   }
 
   damageArea(position,radius,damage) {
-    for(const zombie of [...this.zombies]) {
+    for(const zombie of this.zombies) {
       if(zombie.dead) continue;
       const d=zombie.group.position.distanceTo(position);
       if(d<radius) this.damage(zombie,Math.round(damage*(1-d/radius)*0.72),false);
@@ -253,7 +258,7 @@ export class ZombieDirector {
           }
         }
         const dx=targetX-zpos.x,dz=targetZ-zpos.z,dist=Math.hypot(dx,dz);
-        const delta=new THREE.Vector3(dx,0,dz);
+        const delta=ZOMBIE_MOVE.set(dx,0,dz);
         if(dist>0.12) {
           delta.normalize();
           const speed=zombie.data.speed*(zombie.data.boss?1:1+Math.min(0.36,(round-1)*0.012));
@@ -261,10 +266,15 @@ export class ZombieDirector {
           if(zombie.chargeTime>0){moveDir=zombie.chargeDirection;step=7.6*dt;zombie.chargeTime=Math.max(0,zombie.chargeTime-dt);}
           let nx=zpos.x+moveDir.x*step,nz=zpos.z+moveDir.z*step;
           if(this.blocked(nx,nz,world,0.42*zombie.data.scale)) {
-            const left=new THREE.Vector3(-delta.z,0,delta.x);
-            const candidates=[{x:zpos.x+left.x*step,z:zpos.z+left.z*step},{x:zpos.x-left.x*step,z:zpos.z-left.z*step}];
-            const chosen=candidates.find(p=>!this.blocked(p.x,p.z,world,0.42*zombie.data.scale));
-            if(chosen){nx=chosen.x;nz=chosen.z;}else{nx=zpos.x;nz=zpos.z;}
+            const left=ZOMBIE_SIDE.set(-delta.z,0,delta.x);
+            const radius=0.42*zombie.data.scale;
+            const lx=zpos.x+left.x*step,lz=zpos.z+left.z*step;
+            if(!this.blocked(lx,lz,world,radius)){nx=lx;nz=lz;}
+            else {
+              const rx=zpos.x-left.x*step,rz=zpos.z-left.z*step;
+              if(!this.blocked(rx,rz,world,radius)){nx=rx;nz=rz;}
+              else {nx=zpos.x;nz=zpos.z;}
+            }
           }
           zpos.x=nx;zpos.z=nz;
         }
@@ -344,7 +354,12 @@ export class ZombieDirector {
       }
     }
     this.updateSpecialAttacks(dt,player);
-    this.zombies=this.zombies.filter(z=>!z.dead);
+    let alive=0;
+    for(let i=0;i<this.zombies.length;i++) {
+      const zombie=this.zombies[i];
+      if(!zombie.dead) this.zombies[alive++]=zombie;
+    }
+    this.zombies.length=alive;
   }
 
   spawnProjectile(origin,target) {
