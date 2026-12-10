@@ -99,7 +99,7 @@ export class WeaponSystem {
   refreshModel() {
     for(const child of [...this.model.children]) {
       this.model.remove(child);
-      child.traverse?.(node=>{node.geometry?.dispose?.();});
+      child.traverse?.(node=>{node.geometry?.dispose?.();if(Array.isArray(node.material))node.material.forEach(m=>m.dispose?.());else node.material?.dispose?.();});
     }
     const gun=this.current;
     if(!gun)return;
