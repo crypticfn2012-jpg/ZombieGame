@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+const HIT_FLASH_COLOR = new THREE.Color(0xff5148);
 const toonRamp = new THREE.DataTexture(new Uint8Array([48,48,48,255,126,126,126,255,226,226,226,255]),3,1,THREE.RGBAFormat);
 toonRamp.minFilter=THREE.NearestFilter; toonRamp.magFilter=THREE.NearestFilter; toonRamp.generateMipmaps=false; toonRamp.needsUpdate=true;
 
@@ -215,9 +216,9 @@ export class ZombieDirector {
       zombie.hurt=Math.max(0,zombie.hurt-dt);
       const flashAmount=Math.min(1,zombie.hurt/0.18);
       for(const entry of zombie.flashMaterials||[]) {
-        if(entry.material.color && entry.color) entry.material.color.copy(entry.color).lerp(new THREE.Color(0xff5148),flashAmount*0.68);
+        if(entry.material.color && entry.color) entry.material.color.copy(entry.color).lerp(HIT_FLASH_COLOR,flashAmount*0.68);
         if(entry.material.emissive && entry.emissive) {
-          entry.material.emissive.copy(entry.emissive).lerp(new THREE.Color(0xff5148),flashAmount*0.48);
+          entry.material.emissive.copy(entry.emissive).lerp(HIT_FLASH_COLOR,flashAmount*0.48);
           entry.material.emissiveIntensity=entry.emissiveIntensity+flashAmount*0.42;
         }
       }
@@ -237,11 +238,15 @@ export class ZombieDirector {
         if(t>=1) {zombie.roomId=win.roomId;zombie.entryWindow=null;zombie.entryState="";zombie.group.position.y=0;}
       } else {
         if(zombie.roomId!==playerRoom) {
-          const route=world.route(zombie.roomId,playerRoom);
-          if(route&&route.length) {
-            const portal=world.portalFor(route[0],zombie.roomId);
+          if(zombie.routeTargetRoom!==playerRoom) {
+            const route=world.route(zombie.roomId,playerRoom);
+            zombie.routeTargetRoom=playerRoom;
+            zombie.routePortal=route&&route.length?world.portalFor(route[0],zombie.roomId):null;
+          }
+          const portal=zombie.routePortal;
+          if(portal) {
             targetX=portal.x;targetZ=portal.z;
-            if(Math.hypot(zpos.x-portal.x,zpos.z-portal.z)<1.55) zombie.roomId=portal.toRoom;
+            if(Math.hypot(zpos.x-portal.x,zpos.z-portal.z)<1.55) { zombie.roomId=portal.toRoom; zombie.routeTargetRoom=null; zombie.routePortal=null; }
           } else {
             const room=world.rooms.get(zombie.roomId);
             if(room){targetX=room.x;targetZ=room.z;}
