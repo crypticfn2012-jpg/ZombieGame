@@ -12,8 +12,12 @@ import { platform } from "../platform/CrazyGames.js";
 export class BlacksiteGame {
   constructor() {
     this.canvas=document.getElementById("game-canvas");
-    this.renderer=new THREE.WebGLRenderer({canvas:this.canvas,antialias:true,alpha:false,powerPreference:"high-performance"});
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.1));
+    this.renderer=new THREE.WebGLRenderer({canvas:this.canvas,antialias:false,alpha:false,powerPreference:"high-performance",stencil:false,depth:true});
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,0.9));
+    this.basePixelRatio=0.9;
+    this.adaptivePixelRatio=this.basePixelRatio;
+    this.frameSampleTime=performance.now();
+    this.frameSampleFrames=0;
     this.renderer.setSize(window.innerWidth,window.innerHeight,false);
     this.renderer.shadowMap.enabled=false;
     this.renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -111,8 +115,11 @@ export class BlacksiteGame {
     this.player?.setSensitivity(settings.sensitivity);
     if(this.camera) this.camera.fov=settings.fov, this.camera.updateProjectionMatrix();
     if(this.renderer) {
-      const ratio=settings.quality==="low"?0.8:settings.quality==="medium"?0.95:Math.min(window.devicePixelRatio||1,1.15);
-      this.renderer.setPixelRatio(ratio);
+      const ratio=settings.quality==="low"?0.68:settings.quality==="medium"?0.82:Math.min(window.devicePixelRatio||1,1.0);
+      this.basePixelRatio=ratio;
+      this.adaptivePixelRatio=Math.min(this.adaptivePixelRatio||ratio,ratio);
+      this.renderer.setPixelRatio(this.adaptivePixelRatio);
+      this.renderer.setSize(Math.max(1,this.canvas.clientWidth||window.innerWidth),Math.max(1,this.canvas.clientHeight||window.innerHeight),false);
       this.renderer.shadowMap.enabled=false;
       this.scene.fog.density=settings.quality==="low"?0.009:settings.quality==="medium"?0.011:0.012;
     }
@@ -430,6 +437,18 @@ export class BlacksiteGame {
     const dt=Math.min(0.05,(now-this.lastFrame)/1000);
     this.lastFrame=now;
     this.update(dt);
+    this.frameSampleFrames++;
+    if(now-this.frameSampleTime>=2000) {
+      const fps=this.frameSampleFrames*1000/(now-this.frameSampleTime);
+      const next=fps<43?Math.max(0.62,this.adaptivePixelRatio-0.1):fps>58?Math.min(this.basePixelRatio,this.adaptivePixelRatio+0.04):this.adaptivePixelRatio;
+      if(Math.abs(next-this.adaptivePixelRatio)>0.015) {
+        this.adaptivePixelRatio=next;
+        this.renderer.setPixelRatio(next);
+        this.renderer.setSize(Math.max(1,this.canvas.clientWidth||window.innerWidth),Math.max(1,this.canvas.clientHeight||window.innerHeight),false);
+      }
+      this.frameSampleTime=now;
+      this.frameSampleFrames=0;
+    }
     if(this.state==="playing" || this.state==="menu") this.renderer.render(this.scene,this.camera);
   }
 
