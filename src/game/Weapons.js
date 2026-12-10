@@ -307,7 +307,8 @@ export class WeaponSystem {
     for(let shot=0;shot<burst;shot++) {
       for(let pellet=0;pellet<pellets;pellet++) {
         const spread=gun.spread*(this.aiming?0.56:1);
-        const rayDir=FIRE_SPREAD.copy(direction).add(new THREE.Vector3((Math.random()-0.5)*spread,(Math.random()-0.5)*spread,(Math.random()-0.5)*spread)).normalize();
+        const rayDir=FIRE_SPREAD.copy(direction);
+        rayDir.x+=(Math.random()-0.5)*spread;rayDir.y+=(Math.random()-0.5)*spread;rayDir.z+=(Math.random()-0.5)*spread;rayDir.normalize();
         const damage=totalDamage*(gun.id==="sniper"?1.08:1);
         const didHit=zombies.damageRay(origin,rayDir,gun.range,damage,perks.has("deadshot"));
         if(didHit) this.onHit?.(didHit);
