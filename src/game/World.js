@@ -46,6 +46,7 @@ export class FacilityWorld {
     this.windows = [];
     this.radiationZones=[];
     this.roomLights=[];
+    this.propMaterials=new Map();
     this.powerOn = false;
     this.machineRefs = {};
     this.textures=this.makeTextures();
@@ -346,8 +347,10 @@ export class FacilityWorld {
     for(const x of [-7.5,7.5]) this.box(group,x,0.014,0,0.11,0.028,12.5,stripe,{castShadow:false});
 
     const lightColor=room.id==="medical"?0xd8dfcf:room.id==="power"?0xffc477:room.id==="pap"?0xb4c9c6:0xd5cbb2;
-    const light=new THREE.PointLight(lightColor,room.id==="start"?2.5:0.55,17,2);
-    light.position.set(0,3.7,0);group.add(light);this.roomLights.push({light,roomId:room.id});
+    if(room.id==="start"||room.id==="power"||room.id==="pap") {
+      const light=new THREE.PointLight(lightColor,room.id==="start"?2.2:0.72,room.id==="start"?19:13,2);
+      light.position.set(0,3.7,0);group.add(light);this.roomLights.push({light,roomId:room.id});
+    }
     this.box(group,0,4.68,0,3.8,0.18,1.25,this.materials.darkWall,{castShadow:false});
     const diffuser=new THREE.MeshStandardMaterial({color:0xd8d5c4,emissive:0x9d9278,emissiveIntensity:0.22,roughness:0.55});
     this.box(group,-0.82,4.79,0,1.18,0.035,0.78,diffuser,{castShadow:false});
@@ -536,7 +539,11 @@ export class FacilityWorld {
 
   addProp(roomId, x,z, sx,sy,sz,color, options={}) {
     const room=this.rooms.get(roomId);
-    const material=typeof color==="number" ? new THREE.MeshToonMaterial({color,gradientMap:toonRamp}) : color;
+    let material=color;
+    if(typeof color==="number") {
+      if(!this.propMaterials.has(color)) this.propMaterials.set(color,new THREE.MeshToonMaterial({color,gradientMap:toonRamp}));
+      material=this.propMaterials.get(color);
+    }
     const mesh=this.box(this.scene,room.x+x,sy/2,room.z+z,sx,sy,sz,material);
     if(options.collider!==false) this.addCollider(room.x+x,room.z+z,sx+0.25,sz+0.25);
     return mesh;
