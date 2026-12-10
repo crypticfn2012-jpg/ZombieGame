@@ -1,5 +1,11 @@
 import * as THREE from "three";
 
+const FIRE_ORIGIN = new THREE.Vector3();
+const FIRE_DIRECTION = new THREE.Vector3();
+const FIRE_SPREAD = new THREE.Vector3();
+const MELEE_DIRECTION = new THREE.Vector3();
+const MELEE_ORIGIN = new THREE.Vector3();
+
 const toonRamp = new THREE.DataTexture(new Uint8Array([54,54,54,255,132,132,132,255,224,224,224,255]),3,1,THREE.RGBAFormat);
 toonRamp.minFilter=THREE.NearestFilter; toonRamp.magFilter=THREE.NearestFilter; toonRamp.generateMipmaps=false; toonRamp.needsUpdate=true;
 
@@ -252,8 +258,8 @@ export class WeaponSystem {
     if(!this.melee || this.meleeTimer>0) return false;
     this.meleeTimer=0.48;
     this.knifeSwing=0.48;
-    const direction=this.camera.getWorldDirection(new THREE.Vector3());
-    const origin=this.camera.getWorldPosition(new THREE.Vector3());
+    const direction=this.camera.getWorldDirection(MELEE_DIRECTION);
+    const origin=this.camera.getWorldPosition(MELEE_ORIGIN);
     const hit=zombies.damageRay(origin,direction,2.8,115,false);
     if(hit) this.onHit?.(hit);
     this.audio?.play("knife");
@@ -296,16 +302,16 @@ export class WeaponSystem {
     const pellets=gun.pellets||1;
     this.cooldown=gun.fireRate*(burst>1?1.6:1);
     const totalDamage=gun.damage*(perks.has("double")?1.65:1)*(gun.upgraded?1.5:1);
-    const direction=new THREE.Vector3();
-    this.camera.getWorldDirection(direction);
+    const direction=this.camera.getWorldDirection(FIRE_DIRECTION);
+    const origin=this.camera.getWorldPosition(FIRE_ORIGIN);
     for(let shot=0;shot<burst;shot++) {
       for(let pellet=0;pellet<pellets;pellet++) {
         const spread=gun.spread*(this.aiming?0.56:1);
-        const rayDir=direction.clone().add(new THREE.Vector3((Math.random()-0.5)*spread,(Math.random()-0.5)*spread,(Math.random()-0.5)*spread)).normalize();
+        const rayDir=FIRE_SPREAD.copy(direction).add(new THREE.Vector3((Math.random()-0.5)*spread,(Math.random()-0.5)*spread,(Math.random()-0.5)*spread)).normalize();
         const damage=totalDamage*(gun.id==="sniper"?1.08:1);
-        const didHit=zombies.damageRay(this.camera.getWorldPosition(new THREE.Vector3()),rayDir,gun.range,damage,perks.has("deadshot"));
+        const didHit=zombies.damageRay(origin,rayDir,gun.range,damage,perks.has("deadshot"));
         if(didHit) this.onHit?.(didHit);
-        if(gun.explosive && shot===0 && pellet===0) zombies.damageArea(this.camera.position.clone().add(rayDir.clone().multiplyScalar(Math.min(gun.range,28))),gun.explosive,totalDamage*0.85);
+        if(gun.explosive && shot===0 && pellet===0) zombies.damageArea(FIRE_ORIGIN.copy(this.camera.position).addScaledVector(rayDir,Math.min(gun.range,28)),gun.explosive,totalDamage*0.85);
       }
     }
     gun.ammo--;
@@ -387,9 +393,9 @@ export class WeaponSystem {
     this.notify();
   }
 
-  update() {
+  update(dt=1/60) {
     if(!this.model) return;
-    const dt=0.016;
+    dt=Math.min(0.05,Math.max(0,dt));
     this.meleeTimer=Math.max(0,this.meleeTimer-dt);
     const reloadTilt=this.reloading?0.58:0;
     this.model.rotation.z=THREE.MathUtils.damp(this.model.rotation.z,reloadTilt,9,dt);
