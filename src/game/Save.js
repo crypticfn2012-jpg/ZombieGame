@@ -7,7 +7,7 @@ const DEFAULTS = {
   totalPlaytime: 0,
   documents: [],
   achievements: [],
-  settings: { volume: 70, sensitivity: 70, fov: 85, quality: "high", invert: false }
+  settings: { volume: 70, sensitivity: 70, fov: 85, quality: "medium", invert: false }
 };
 
 export class SaveSystem {
