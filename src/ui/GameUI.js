@@ -145,7 +145,15 @@ export class GameUI {
   setPerks(perks) {
     const node=document.getElementById("perk-list");
     const labels={jugger:"JUG",speed:"SPD",quick:"QCK",double:"DMG",stamina:"STA",deadshot:"DSH",mule:"MUL"};
-    node.innerHTML=[...perks].map(p=>"<span title='"+p.toUpperCase()+"'>"+(labels[p]||p.toUpperCase())+"</span>").join("");
+    const signature=[...perks].sort().join("|");
+    if(node.dataset.signature===signature) return;
+    node.dataset.signature=signature;
+    node.replaceChildren(...[...perks].map(p=>{
+      const chip=document.createElement("span");
+      chip.title=p.toUpperCase();
+      chip.textContent=labels[p]||p.toUpperCase();
+      return chip;
+    }));
   }
 
   setMission(stage,total,title) {
