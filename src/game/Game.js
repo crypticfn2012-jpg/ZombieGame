@@ -63,6 +63,8 @@ export class BlacksiteGame {
     this.hudRefresh=0;
     this.mouseDown=false;
     this.resizeObserver=null;
+    this.interactionDirection=new THREE.Vector3();
+    this.interactionDelta=new THREE.Vector3();
     this.bindEvents();
     this.applySettings(this.save.data.settings);
     this.ui.setAmmo(this.weapons.hud());
@@ -282,17 +284,18 @@ export class BlacksiteGame {
 
   findInteractable() {
     const origin=this.camera.position;
-    const direction=this.camera.getWorldDirection(new THREE.Vector3());
+    const direction=this.camera.getWorldDirection(this.interactionDirection);
+    const openRooms=new Set(this.world.openRoomIds());
     let best=null,bestDistance=3.4;
     for(const item of this.world.interactables) {
       if(item.type==="door" && item.ref.open) continue;
       const target=item.position;
-      const delta=target.clone().sub(origin);
+      const delta=this.interactionDelta.subVectors(target,origin);
       const distance=delta.length();
       if(distance>bestDistance) continue;
       const dot=delta.normalize().dot(direction);
       if(dot<0.12) continue;
-      const roomOpen=this.world.openRoomIds().includes(item.roomId||"start");
+      const roomOpen=openRooms.has(item.roomId||"start");
       if(item.roomId && !roomOpen && item.type!=="door") continue;
       best=item; bestDistance=distance;
     }
@@ -410,7 +413,7 @@ export class BlacksiteGame {
       this.radiationTimer=2.1;
     }
     this.weapons.fire(this.zombies,this.progression.perks,dt,this.elapsed);
-    this.weapons.update();
+    this.weapons.update(dt);
     this.zombies.update(dt,this.player,this.world,this.round);
     this.updateWave(dt);
     this.hudRefresh-=dt;
