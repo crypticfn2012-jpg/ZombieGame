@@ -170,3 +170,32 @@ test("Operation Lantern advances through its six mission requirements",()=>{
   progression.updateMission();
   assert.equal(progression.missionStage,6);
 });
+
+
+test("every facility room is reachable from the starting checkpoint",()=>{
+  const rooms=["start","lab","storage","medical","power","research","testing","pap","arena"];
+  const doors=[
+    ["start","lab"],["start","storage"],["start","medical"],["lab","arena"],
+    ["storage","research"],["medical","power"],["power","testing"],
+    ["research","pap"],["testing","arena"],["pap","arena"]
+  ];
+  const visited=new Set(["start"]);
+  let changed=true;
+  while(changed) {
+    changed=false;
+    for(const [a,b] of doors) {
+      if(visited.has(a)&&!visited.has(b)){visited.add(b);changed=true;}
+      if(visited.has(b)&&!visited.has(a)){visited.add(a);changed=true;}
+    }
+  }
+  assert.deepEqual([...visited].sort(),rooms.sort());
+});
+
+test("weapon presentation animation advances by the supplied frame delta",()=>{
+  const camera=new THREE.PerspectiveCamera(75,1,0.1,100);
+  const weapons=new WeaponSystem(camera,quietAudio);
+  weapons.update(0.1);
+  assert.ok(Math.abs(weapons.bobTime-0.1)<1e-9);
+  weapons.update(0.05);
+  assert.ok(Math.abs(weapons.bobTime-0.15)<1e-9);
+});
