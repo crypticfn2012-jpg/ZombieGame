@@ -424,14 +424,13 @@ export class BlacksiteGame {
       this.ui.setAmmo(this.weapons.hud());
       this.ui.setPerks(this.progression.perks);
       this.ui.setZombies(this.zombies.count()+this.spawnsRemaining);
+      const item=this.findInteractable();
+      if(item!==this.interaction) {
+        this.interaction=item;
+        this.ui.setPrompt(item);
+      }
+      this.ui.setBoss(this.zombies.boss());
     }
-    const item=this.findInteractable();
-    if(item!==this.interaction) {
-      this.interaction=item;
-      this.ui.setPrompt(item);
-    }
-    const boss=this.zombies.boss();
-    if(boss) this.ui.setBoss(boss);
   }
 
   animate() {
