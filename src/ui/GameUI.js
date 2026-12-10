@@ -204,7 +204,11 @@ export class GameUI {
 
   notify(title,description="",quiet=false) {
     const node=this.toastNode;
-    node.innerHTML="<strong>"+title+"</strong><small>"+description+"</small>";
+    const heading=document.createElement("strong");
+    heading.textContent=String(title??"");
+    const detail=document.createElement("small");
+    detail.textContent=String(description??"");
+    node.replaceChildren(heading,detail);
     node.classList.toggle("toast-quiet",quiet);
     node.classList.add("toast-visible");
     clearTimeout(this.toastTimer);
