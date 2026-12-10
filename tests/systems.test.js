@@ -194,8 +194,8 @@ test("every facility room is reachable from the starting checkpoint",()=>{
 test("weapon presentation animation advances by the supplied frame delta",()=>{
   const camera=new THREE.PerspectiveCamera(75,1,0.1,100);
   const weapons=new WeaponSystem(camera,quietAudio);
-  weapons.update(0.1);
-  assert.ok(Math.abs(weapons.bobTime-0.1)<1e-9);
-  weapons.update(0.05);
-  assert.ok(Math.abs(weapons.bobTime-0.15)<1e-9);
+  weapons.update(0.04);
+  assert.ok(Math.abs(weapons.bobTime-0.04)<1e-9);
+  weapons.update(0.03);
+  assert.ok(Math.abs(weapons.bobTime-0.07)<1e-9);
 });
