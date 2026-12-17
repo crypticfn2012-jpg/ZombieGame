@@ -1,0 +1,15 @@
+export const starterProjects=[
+{id:"starter-meadow",name:"Mosslight Meadow",description:"A quiet place to start building. A few props, a lot of possibility.",category:"STARTER WORLD",color:"#788f68",objects:[{id:"ground",type:"box",name:"Meadow floor",position:[0,-.5,0],scale:[30,1,30],color:"#657b57",solid:true,gravity:false},{id:"stone-a",type:"sphere",name:"Old stone",position:[-3,.6,-2],scale:[1.2,1.2,1.2],color:"#9a9b83",solid:true,gravity:false},{id:"tree-a",type:"tree",name:"Oak tree",position:[3,0,-3],scale:[1,1,1],color:"#64845d",solid:true,gravity:false}]},
+{id:"starter-playground",name:"The Test Yard",description:"A clean construction site for physics experiments and prototypes.",category:"SANDBOX",color:"#b28b5c",objects:[{id:"floor",type:"box",name:"Test floor",position:[0,-.5,0],scale:[24,1,24],color:"#727b72",solid:true,gravity:false},{id:"ramp",type:"ramp",name:"Launch ramp",position:[0,0,-4],scale:[3,2,5],color:"#c59d67",solid:true,gravity:false}]},
+{id:"starter-circuit",name:"Neon Circuit",description:"A small arena layout waiting for your racing rules.",category:"RACING TEMPLATE",color:"#4b8b88",objects:[{id:"track",type:"box",name:"Track base",position:[0,-.5,0],scale:[26,1,26],color:"#303c3b",solid:true,gravity:false},{id:"beacon",type:"lamp",name:"Start beacon",position:[0,0,-7],scale:[1,1,1],color:"#d7ad69",solid:false,gravity:false}]}];
+export class ProjectStore{
+constructor(){this.key="forge.projects.v1";this.publishedKey="forge.published.v1"}
+static blank(){return {id:"world-"+crypto.randomUUID(),name:"Untitled World",description:"",category:"Sandbox",version:1,createdAt:Date.now(),updatedAt:Date.now(),objects:[{id:"floor",type:"box",name:"Ground",position:[0,-.5,0],scale:[24,1,24],color:"#68765c",solid:true,gravity:false}]}}
+static validate(p){if(!p||typeof p!=="object"||!Array.isArray(p.objects)||p.objects.length>1500)throw new Error("Invalid project structure");for(const o of p.objects){if(!o||!["box","sphere","cylinder","ramp","tree","lamp","vehicle"].includes(o.type)||!Array.isArray(o.position)||!Array.isArray(o.scale)||o.position.length!==3||o.scale.length!==3||!o.position.concat(o.scale).every(Number.isFinite))throw new Error("Invalid object data")}return p}
+all(){try{return JSON.parse(localStorage.getItem(this.key)||"{}")}catch{return {}}}
+save(p){ProjectStore.validate(p);p.updatedAt=Date.now();const all=this.all();all[p.id]=p;localStorage.setItem(this.key,JSON.stringify(all));localStorage.setItem("forge.last",p.id)}
+get(id){const p=this.all()[id]||this.listPublished().find(x=>x.id===id)||starterProjects.find(x=>x.id===id);return p?structuredClone(p):null}
+loadLast(){const id=localStorage.getItem("forge.last");return id?this.get(id):null}
+listPublished(){try{return JSON.parse(localStorage.getItem(this.publishedKey)||"[]")}catch{return []}}
+publish(p){const list=this.listPublished().filter(x=>x.id!==p.id);list.unshift(structuredClone(p));localStorage.setItem(this.publishedKey,JSON.stringify(list.slice(0,100)))}
+}
