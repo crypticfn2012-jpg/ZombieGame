@@ -1,11 +1,14 @@
 import { ForgeEditor } from "./forge/editor.js";
+import { ForgePlayer } from "./forge/player.js";
 import { ProjectStore, starterProjects } from "./forge/projects.js";
 
 const $=id=>document.getElementById(id);
 const store=new ProjectStore();
-let editor=null, activeProject=null, toastTimer;
+let editor=null, player=null, playerReturnToEditor=false, activeProject=null, toastTimer;
 function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2200)}
 function showEditor(project){activeProject=project;$("home").classList.add("hidden");$("editor").classList.remove("hidden");$("project-name-label").textContent=project.name.toUpperCase();if(editor){editor.dispose();editor=null}editor=new ForgeEditor($("viewport"),project,{onChange:()=>{$("save-status").textContent="UNSAVED CHANGES";renderObjects()},onSelect:()=>{renderObjects();renderProperties()}});renderObjects();renderAssets();renderProperties();setPanel("hierarchy")}
+function launchPlayer(project,fromEditor=false){playerReturnToEditor=fromEditor;activeProject=project;$("home").classList.add("hidden");$("editor").classList.add("hidden");$("player-view").classList.remove("hidden");$("player-world-name").textContent=project.name.toUpperCase();if(player){player.dispose();player=null}player=new ForgePlayer($("player-canvas"),project)}
+function exitPlayer(){if(player){player.dispose();player=null}$("player-view").classList.add("hidden");if(playerReturnToEditor){$("editor").classList.remove("hidden")}else showHome()}
 function showHome(){$("editor").classList.add("hidden");$("home").classList.remove("hidden");if(editor){editor.dispose();editor=null}renderWorlds()}
 function renderWorlds(){const cards=[...starterProjects,...store.listPublished()].slice(0,9);$("world-cards").innerHTML=cards.map((p,i)=>'<article class="world-card"><div class="world-art" style="background:radial-gradient(ellipse at '+(25+i*17%65)+'% '+(20+i*11%65)+'%, '+(p.color||"#6b8065")+'55,transparent 65%)"></div><div><div class="eyebrow">'+(p.category||"STARTER WORLD")+'</div><h3>'+escapeHtml(p.name)+'</h3><p>'+escapeHtml(p.description||"A place to make your own rules.")+'</p></div><button data-play="'+p.id+'">OPEN WORLD ↗</button></article>').join("")}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -17,7 +20,7 @@ function save(){if(!editor)return;activeProject=editor.serialize();store.save(ac
 function bindProperty(id,fn){$(id).addEventListener("change",()=>{if(editor&&editor.selectedObject){fn(editor.selectedObject,$(id).value);editor.refreshSelected();renderObjects();editor.changed()}})}
 $("start-creating").onclick=$("home-create").onclick=()=>showEditor(store.loadLast()||ProjectStore.blank());
 $("open-library").onclick=()=>document.querySelector(".discover").scrollIntoView({behavior:"smooth"});
-$("world-cards").addEventListener("click",e=>{const b=e.target.closest("[data-play]");if(!b)return;const p=store.get(b.dataset.play);if(p)showEditor(p)});
+$("world-cards").addEventListener("click",e=>{const b=e.target.closest("[data-play]");if(!b)return;const p=store.get(b.dataset.play);if(p)launchPlayer(p)});
 document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("active",x===b));editor?.setTool(b.dataset.tool)});
 document.querySelectorAll("[data-spawn]").forEach(b=>b.onclick=()=>editor?.spawn(b.dataset.spawn));
 $("asset-list").addEventListener("click",e=>{const b=e.target.closest("[data-asset]");if(b)editor?.spawn(b.dataset.asset)});
@@ -41,4 +44,6 @@ $("prop-solid").onchange=e=>{if(editor?.selectedObject){editor.selectedObject.so
 $("prop-gravity").onchange=e=>{if(editor?.selectedObject){editor.selectedObject.gravity=e.target.checked;editor.changed()}};
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>setPanel(b.dataset.panel));
 window.addEventListener("beforeunload",()=>{if(editor)store.save(editor.serialize())});
-const params=new URLSearchParams(location.search);if(params.has("play")){const p=store.get(params.get("play"));showEditor(p||ProjectStore.blank())}else renderWorlds();
+$("player-exit").onclick=exitPlayer;
+$("play-test").onclick=()=>{if(editor)launchPlayer(editor.serialize(),true)};
+const params=new URLSearchParams(location.search);if(params.has("play")){const p=store.get(params.get("play"));launchPlayer(p||ProjectStore.blank())}else renderWorlds();
